@@ -9,7 +9,7 @@ description: Разворачивает новый проект по практ�
 
 Шаблон: `https://github.com/sergeiboikov/develop-bootstrap.git`. Если задана переменная окружения `DEVELOP_BOOTSTRAP_SRC`, используй ее значение. Дальше это `$SRC`.
 
-Этот skill лежит в клоне develop-bootstrap (`skills/project-bootstrap/`). Скрипты настройки машины находятся на два уровня выше: `machine/setup.sh` (macOS, Linux) и `machine/setup.ps1` (Windows). Путь к клону определи по реальному пути этого файла (через ссылку).
+Этот skill лежит в клоне develop-bootstrap (`skills/project-bootstrap/`). Скрипты настройки машины лежат в корне клона (на два уровня выше этого файла): `scripts/install.sh` (macOS, Linux, Windows через Git Bash). Он ставит инструменты и подключает этот skill. Скрипт спрашивает подтверждение, а без терминала требует `--yes`: запускай с `--yes` только после согласия пользователя на показанный план (сначала запусти без флага, чтобы получить план). Путь к клону определи по реальному пути этого файла (через ссылку).
 
 ## Режимы
 
@@ -96,7 +96,7 @@ copier copy --defaults \
 SKIP=no-commit-to-branch git commit -m "chore: bootstrap project from develop-bootstrap"
 ```
 
-PowerShell: `$env:SKIP="no-commit-to-branch"; git commit -m "..."; Remove-Item Env:SKIP`.
+На Windows команда та же: выполняй ее в Git Bash.
 
 После этого предложи создать рабочую ветку: `git switch -c <имя>`.
 

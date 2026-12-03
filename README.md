@@ -8,7 +8,7 @@
 
 | Слой | Что | Где |
 |---|---|---|
-| Машина | uv, just, node, pnpm, copier, gitleaks, trivy, ast-index, opencommit, openspec | `machine/` |
+| Машина | uv, just, node, pnpm, copier, gitleaks, trivy, ast-index, opencommit, openspec | `scripts/install.sh`, `scripts/versions.env` |
 | Проект | venv, pre-commit, ruff, sqlfluff, yamllint, Biome, Trivy, CI, `AGENTS.md` | `copier.yml`, `templates/project/` |
 | Агент | собрать ответы, сгенерировать, развернуть, проверить, отчитаться | `skills/project-bootstrap/SKILL.md` |
 
@@ -16,24 +16,13 @@
 
 ## Установка на новой машине
 
-macOS:
-
 ```bash
 git clone https://github.com/sergeiboikov/develop-bootstrap.git ~/GitHub/sergeiboikov/develop-bootstrap
 ```
 
 ```bash
-cd ~/GitHub/sergeiboikov/develop-bootstrap && machine/setup.sh && ./install.sh
+cd ~/GitHub/sergeiboikov/develop-bootstrap && scripts/install.sh
 ```
-
-Windows (PowerShell):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File machine\setup.ps1
-powershell -ExecutionPolicy Bypass -File install.ps1
-```
-
-`install` ставит ссылку на skill в `~/.agents/skills/project-bootstrap`. Если есть `~/.claude/skills`, туда ставится ссылка на `~/.agents/skills`: skill хранится в одном месте. На Windows используются junction, им не нужны права администратора.
 
 ## Использование
 
@@ -72,7 +61,7 @@ cd my-project && git init -b main && just setup
    git tag v0.2.0 && git push --tags
    ```
 
-Версии инструментов из релизов GitHub (trivy, gitleaks, ast-index) и их контрольные суммы закреплены в `machine/versions.env`. Версии для CI продублированы в `copier.yml`, совпадение проверяет тест. При обновлении версии контрольные суммы берутся из файла checksums релиза и вписываются вручную.
+Версии инструментов из релизов GitHub (trivy, gitleaks, ast-index) и их контрольные суммы закреплены в `scripts/versions.env`. Версии для CI продублированы в `copier.yml`, совпадение проверяет тест. При обновлении версии контрольные суммы берутся из файла checksums релиза и вписываются вручную.
 
 opencommit ставится из архива закрепленного коммита форка (`OPENCOMMIT_COMMIT`, `OPENCOMMIT_SHA256`): npm 12 не ставит пакеты из git. Чтобы обновить, возьмите новый коммит и посчитайте его контрольную сумму:
 

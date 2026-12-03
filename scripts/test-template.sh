@@ -14,11 +14,11 @@ mkdir -p "$WORK"
 echo "work dir: $WORK"
 
 # -------------------------------------------------------------------------------------
-# Pinned versions must match between copier.yml and machine/versions.env
+# Pinned versions must match between copier.yml and scripts/versions.env
 # -------------------------------------------------------------------------------------
 check_sync() {
     local env_key="$1" yml_key="$2" env_val yml_val
-    env_val="$(grep "^${env_key}=" "$ROOT/machine/versions.env" | cut -d= -f2)"
+    env_val="$(grep "^${env_key}=" "$ROOT/scripts/versions.env" | cut -d= -f2)"
     yml_val="$(awk -v k="^${yml_key}:" '$0 ~ k {f=1} f && /default:/ {gsub(/[" ]/, "", $2); print $2; exit}' "$ROOT/copier.yml")"
     if [[ "$env_val" != "$yml_val" ]]; then
         echo "FAIL: $env_key=$env_val (versions.env) != $yml_key=$yml_val (copier.yml)"

@@ -16,17 +16,17 @@
 
 ## Машина
 
-Ставится один раз скриптом `machine/setup.sh` (Mac) или `machine/setup.ps1` (Windows).
+Ставится один раз скриптом `scripts/install.sh`.
 
 | Практика | Профиль |
 |---|---|
 | git, uv, just, node, pnpm, copier | base |
-| gitleaks, trivy, ast-index: бинарники из релизов GitHub с закрепленными в `machine/versions.env` контрольными суммами | base |
+| gitleaks, trivy, ast-index: бинарники из релизов GitHub с закрепленными в `scripts/versions.env` контрольными суммами | base |
 | openspec (npm, фиксированная версия) | base |
 | opencommit из форка `sergeiboikov/opencommit` (устранены уязвимости, убран лишний функционал): архив закрепленного коммита с проверкой контрольной суммы, установка через `npm install -g <файл>` (npm 12 не ставит пакеты из git) | base |
 | Trivy: версии 0.69.4-0.69.6 не использовать (компрометация в марте 2026) | base |
 | Skills (grilling, grill-me, project-bootstrap) хранятся только в `~/.agents/skills`; агенты со своим каталогом (Claude Code) получают ссылку туда | base |
-| Windows: `core.autocrlf false`, `core.longpaths true` | base |
+| Windows: `core.autocrlf false`, `core.longpaths true`, `~/.local/bin` в пользовательском PATH | base |
 
 ## Проект: общее
 

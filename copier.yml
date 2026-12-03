@@ -124,7 +124,7 @@ conventional_commit_hook:
 
 # =====================================================================================
 # Computed values and pinned tool versions (not asked, not stored in answers)
-# Keep tool versions in sync with machine/versions.env (checked by scripts/test-template.sh)
+# Keep tool versions in sync with scripts/versions.env (checked by scripts/test-template.sh)
 # =====================================================================================
 
 package_name:
