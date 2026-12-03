@@ -4,9 +4,9 @@
 
 Пометки профилей:
 
-- **база** - всегда;
+- **base** - всегда;
 - **large** - профиль для больших проектов;
-- **опц** - отдельный вопрос шаблона.
+- **optional** - отдельный вопрос шаблона.
 
 Общие принципы:
 
@@ -20,49 +20,49 @@
 
 | Практика | Профиль |
 |---|---|
-| git, uv, just, node, pnpm, copier | база |
-| gitleaks, trivy, ast-index: бинарники из релизов GitHub с закрепленными в `machine/versions.env` контрольными суммами | база |
-| openspec (npm, фиксированная версия) | база |
-| opencommit из форка: `npm install -g github:sergeiboikov/opencommit` (устранены уязвимости, убран лишний функционал) | база |
-| Trivy: версии 0.69.4-0.69.6 не использовать (компрометация в марте 2026) | база |
-| Skills (grilling, grill-me, project-bootstrap) хранятся только в `~/.agents/skills`; агенты со своим каталогом (Claude Code) получают ссылку туда | база |
-| Windows: `core.autocrlf false`, `core.longpaths true` | база |
+| git, uv, just, node, pnpm, copier | base |
+| gitleaks, trivy, ast-index: бинарники из релизов GitHub с закрепленными в `machine/versions.env` контрольными суммами | base |
+| openspec (npm, фиксированная версия) | base |
+| opencommit из форка `sergeiboikov/opencommit` (устранены уязвимости, убран лишний функционал): архив закрепленного коммита с проверкой контрольной суммы, установка через `npm install -g <файл>` (npm 12 не ставит пакеты из git) | base |
+| Trivy: версии 0.69.4-0.69.6 не использовать (компрометация в марте 2026) | base |
+| Skills (grilling, grill-me, project-bootstrap) хранятся только в `~/.agents/skills`; агенты со своим каталогом (Claude Code) получают ссылку туда | base |
+| Windows: `core.autocrlf false`, `core.longpaths true` | base |
 
 ## Проект: общее
 
 | Практика | Профиль |
 |---|---|
-| Виртуальное окружение и pre-commit создаются всегда | база |
-| Хуки pre-commit локальные (`repo: local`), инструменты берутся из venv через `uv run`: версии задаются в одном месте, без загрузок с GitHub | база |
-| `.editorconfig` | база |
-| `justfile` с командами `setup`, `lint`, `fmt`, `scan` | база |
-| `.env` в `.gitignore` | база |
-| README: название, описание, ссылка на `AGENTS.md` | база |
-| `AGENTS.md` | база |
+| Виртуальное окружение и pre-commit создаются всегда | base |
+| Хуки pre-commit локальные (`repo: local`), инструменты берутся из venv через `uv run`: версии задаются в одном месте, без загрузок с GitHub | base |
+| `.editorconfig` | base |
+| `justfile` с командами `setup`, `lint`, `fmt`, `scan` | base |
+| `.env` в `.gitignore` | base |
+| README: название, описание, ссылка на `AGENTS.md` | base |
+| `AGENTS.md` | base |
 
 ## Git и коммиты
 
 | Практика | Профиль |
 |---|---|
-| Conventional commits через opencommit | база |
-| Хук `commit-msg`, проверяющий формат (`conventional-pre-commit`) | опц |
-| `no-commit-to-branch main` | база |
-| `.gitattributes` с `eol=lf` | база |
-| gitleaks (поиск секретов) | база |
-| `check-added-large-files`, `check-merge-conflict`, `check-case-conflict`, `mixed-line-ending` | база |
-| `check-toml`, `check-json` (YAML проверяет yamllint) | база |
-| `trailing-whitespace`, `end-of-file-fixer`, codespell | база |
+| Conventional commits через opencommit | base |
+| Хук `commit-msg`, проверяющий формат (`conventional-pre-commit`) | optional |
+| `no-commit-to-branch main` | base |
+| `.gitattributes` с `eol=lf` | base |
+| gitleaks (поиск секретов) | base |
+| `check-added-large-files`, `check-merge-conflict`, `check-case-conflict`, `mixed-line-ending` | base |
+| `check-toml`, `check-json` (YAML проверяет yamllint) | base |
+| `trailing-whitespace`, `end-of-file-fixer`, codespell | base |
 
 ## Безопасность
 
 | Практика | Профиль |
 |---|---|
-| Trivy `fs` (vuln, misconfig): `just scan` + хук на `pre-push`, порог HIGH/CRITICAL | база |
+| Trivy `fs` (vuln, misconfig): `just scan` + хук на `pre-push`, порог HIGH/CRITICAL | base |
 | Trivy в CI | large |
-| `trivy image` для Docker-образов (`just scan-image`, шаг в GitHub Actions) | опц |
-| SBOM (CycloneDX) через Trivy | опц |
-| GitHub Actions подключаются по полному SHA коммита, а не по тегу | база (для GitHub) |
-| Renovate | опц (large) |
+| `trivy image` для Docker-образов (`just scan-image`, шаг в GitHub Actions) | optional |
+| SBOM (CycloneDX) через Trivy | optional |
+| GitHub Actions подключаются по полному SHA коммита, а не по тегу | base (для GitHub) |
+| Renovate | optional (large) |
 
 ## CI
 
@@ -77,43 +77,43 @@
 
 | Практика | Профиль |
 |---|---|
-| Python 3.12+, `.python-version` | база |
-| uv + `uv.lock` в репозитории | база |
-| `requirements.txt` и `requirements-dev.txt` генерируются хуком из `uv.lock` | база |
-| Вариант pip для контура заказчика без uv | опц |
-| src-layout (`src/<package>/`) | база |
-| ruff (`E, W, F, I, UP, B, SIM, RUF, D` google) + ruff format | база |
-| pytest + pytest-cov | опц |
+| Python 3.12+, `.python-version` | base |
+| uv + `uv.lock` в репозитории | base |
+| `requirements.txt` и `requirements-dev.txt` генерируются хуком из `uv.lock` | base |
+| Вариант pip для контура заказчика без uv | optional |
+| src-layout (`src/<package>/`) | base |
+| ruff (`E, W, F, I, UP, B, SIM, RUF, D` google) + ruff format | base |
+| pytest + pytest-cov | optional |
 | mypy (strict) | large |
 
 ## TypeScript
 
 | Практика | Профиль |
 |---|---|
-| pnpm, версия зафиксирована полем `packageManager` (pnpm сам переключается на нее; corepack в Node 25+ не поставляется), `.node-version` | база |
-| `tsconfig` со `strict: true`, проверка `tsc --noEmit` в pre-commit | база |
-| Biome (линтер + форматтер) | база |
-| vitest | база |
+| pnpm, версия зафиксирована полем `packageManager` (pnpm сам переключается на нее; corepack в Node 25+ не поставляется), `.node-version` | base |
+| `tsconfig` со `strict: true`, проверка `tsc --noEmit` в pre-commit | base |
+| Biome (линтер + форматтер) | base |
+| vitest | base |
 
 ## SQL
 
 | Практика | Профиль |
 |---|---|
-| sqlfluff: сначала `fix`, затем `lint` | база |
-| Ключевые слова, функции, типы и литералы в UPPERCASE, идентификаторы в lower | база |
-| Диалект - вопрос шаблона (по умолчанию postgres) | база |
+| sqlfluff: сначала `fix`, затем `lint` | base |
+| Ключевые слова, функции, типы и литералы в UPPERCASE, идентификаторы в lower | base |
+| Диалект - вопрос шаблона (по умолчанию postgres) | base |
 
 ## YAML
 
 | Практика | Профиль |
 |---|---|
-| yamllint (`.yamllint`) | база |
+| yamllint (`.yamllint`) | base |
 
 ## Агентный слой
 
 | Практика | Профиль |
 |---|---|
-| `AGENTS.md` | база |
+| `AGENTS.md` | base |
 | openspec | large |
 | ast-index | large |
 

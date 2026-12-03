@@ -51,6 +51,29 @@ function Install-Pinned($name, $version, $url, $sha, $versionArgs) {
     Write-Host "$name ${version}: installed into $BinDir (checksum verified)"
 }
 
+# opencommit fork from a pinned commit archive (npm 12 refuses git dependencies)
+function Install-OpenCommit {
+    $marker = Join-Path $HOME ".local\share\develop-bootstrap\opencommit.commit"
+    $commit = $Versions.OPENCOMMIT_COMMIT
+    if ((Have "oco") -and (Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $commit)) {
+        Write-Host "opencommit $($commit.Substring(0, 12)): already installed"
+        return
+    }
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
+    New-Item -ItemType Directory -Path $tmp | Out-Null
+    $archive = Join-Path $tmp "opencommit.tar.gz"
+    Invoke-WebRequest -Uri "https://github.com/$($Versions.OPENCOMMIT_REPO)/archive/$commit.tar.gz" -OutFile $archive -UseBasicParsing
+    if ((Get-FileHash -Algorithm SHA256 $archive).Hash.ToLower() -ne $Versions.OPENCOMMIT_SHA256.ToLower()) {
+        Remove-Item -Recurse -Force $tmp
+        throw "checksum mismatch for opencommit archive"
+    }
+    npm install --global $archive
+    Remove-Item -Recurse -Force $tmp
+    New-Item -ItemType Directory -Force -Path (Split-Path $marker) | Out-Null
+    Set-Content -Path $marker -Value $commit
+    Write-Host "opencommit $($commit.Substring(0, 12)): installed (checksum verified)"
+}
+
 # -------------------------------------------------------------------------------------
 Log "Package manager tools (winget)"
 # -------------------------------------------------------------------------------------
@@ -95,8 +118,7 @@ if ((Have "copier") -and ((copier --version) -match [regex]::Escape($v.COPIER_VE
 Log "Node tools (npm global)"
 # -------------------------------------------------------------------------------------
 if (Have "npm") {
-    if (Have "oco") { Write-Host "opencommit: already installed" }
-    else { npm install --global $v.OPENCOMMIT_SOURCE }
+    Install-OpenCommit
     if ((Have "openspec") -and ((openspec --version) -eq $v.OPENSPEC_VERSION)) {
         Write-Host "openspec $($v.OPENSPEC_VERSION): already installed"
     } else {

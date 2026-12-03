@@ -56,6 +56,26 @@ install_pinned() {  # name version url sha version_cmd
     fi
 }
 
+# opencommit fork from a pinned commit archive (npm 12 refuses git dependencies)
+install_opencommit() {
+    local marker="$HOME/.local/share/develop-bootstrap/opencommit.commit" tmp
+    if have oco && [[ "$(cat "$marker" 2>/dev/null)" == "$OPENCOMMIT_COMMIT" ]]; then
+        echo "opencommit ${OPENCOMMIT_COMMIT:0:12}: already installed"
+        return
+    fi
+    tmp="$(mktemp -d)"
+    curl -fsSL -o "$tmp/opencommit.tar.gz" \
+        "https://github.com/${OPENCOMMIT_REPO}/archive/${OPENCOMMIT_COMMIT}.tar.gz"
+    if ! sha256_check "$tmp/opencommit.tar.gz" "$OPENCOMMIT_SHA256"; then
+        echo "FAIL: checksum mismatch for opencommit archive"; rm -rf "$tmp"; exit 1
+    fi
+    npm install --global "$tmp/opencommit.tar.gz"
+    rm -rf "$tmp"
+    mkdir -p "$(dirname "$marker")"
+    echo "$OPENCOMMIT_COMMIT" > "$marker"
+    echo "opencommit ${OPENCOMMIT_COMMIT:0:12}: installed (checksum verified)"
+}
+
 # -------------------------------------------------------------------------------------
 log "Package manager tools"
 # -------------------------------------------------------------------------------------
@@ -106,7 +126,7 @@ fi
 log "Node tools (npm global)"
 # -------------------------------------------------------------------------------------
 if have npm; then
-    if have oco; then echo "opencommit: already installed"; else npm install --global "$OPENCOMMIT_SOURCE"; fi
+    install_opencommit
     if have openspec && [[ "$(openspec --version 2>/dev/null)" == "$OPENSPEC_VERSION" ]]; then
         echo "openspec $OPENSPEC_VERSION: already installed"
     else
@@ -123,4 +143,4 @@ case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
     *) echo "warn: add $BIN_DIR to PATH (e.g. in ~/.zshrc: export PATH=\"$BIN_DIR:\$PATH\")" ;;
 esac
-echo "done"
+echo "done. Open a new terminal or run \`rehash\` (zsh) / \`hash -r\` (bash): the shell caches old command paths"

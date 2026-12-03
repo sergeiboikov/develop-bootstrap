@@ -73,3 +73,9 @@ cd my-project && git init -b main && just setup
    ```
 
 Версии инструментов из релизов GitHub (trivy, gitleaks, ast-index) и их контрольные суммы закреплены в `machine/versions.env`. Версии для CI продублированы в `copier.yml`, совпадение проверяет тест. При обновлении версии контрольные суммы берутся из файла checksums релиза и вписываются вручную.
+
+opencommit ставится из архива закрепленного коммита форка (`OPENCOMMIT_COMMIT`, `OPENCOMMIT_SHA256`): npm 12 не ставит пакеты из git. Чтобы обновить, возьмите новый коммит и посчитайте его контрольную сумму:
+
+```bash
+curl -fsSL https://github.com/sergeiboikov/opencommit/archive/<commit>.tar.gz | shasum -a 256
+```
