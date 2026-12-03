@@ -1,0 +1,163 @@
+# Copier template: https://copier.readthedocs.io
+#
+# New project:      copier copy https://github.com/sergeiboikov/develop-bootstrap.git <dir>
+# Template changes: copier update            (inside a project created from this template)
+
+_min_copier_version: "9.4.0"
+_subdirectory: templates/project
+_answers_file: .copier-answers.yml
+
+_message_after_copy: |
+  Project created. Next steps:
+    cd {{ _copier_conf.dst_path }}
+    git init -b main   (if it is not a git repository yet)
+    just setup
+
+# =====================================================================================
+# Questions
+# =====================================================================================
+
+project_name:
+  type: str
+  help: Project name (kebab-case, also used as the package name)
+  validator: >-
+    {% if not (project_name | regex_search('^[a-z][a-z0-9-]*[a-z0-9]$')) %}
+    Use lowercase letters, digits and dashes, e.g. my-service
+    {% endif %}
+
+project_description:
+  type: str
+  help: One-line description
+  default: ""
+
+author_name:
+  type: str
+  help: Author name
+  default: ""
+
+author_email:
+  type: str
+  help: Author email
+  default: ""
+
+languages:
+  type: str
+  help: Languages used in the project
+  multiselect: true
+  choices:
+    Python: python
+    TypeScript: typescript
+    SQL: sql
+  default: [python]
+  validator: "{% if not languages %}Choose at least one language{% endif %}"
+
+size:
+  type: str
+  help: Project profile
+  choices:
+    "small: base practices only": small
+    "large: + openspec, ast-index, type checking, CI": large
+  default: small
+
+package_manager:
+  type: str
+  help: Python package manager (pip - for customer environments without uv)
+  choices:
+    uv: uv
+    pip: pip
+  default: uv
+
+python_version:
+  type: str
+  help: Minimum Python version (the venv is created for every project)
+  default: "3.12"
+  validator: >-
+    {% if python_version not in ["3.12", "3.13", "3.14"] %}
+    Python 3.12+ is required
+    {% endif %}
+
+node_version:
+  type: str
+  help: Node.js major version
+  default: "26"
+  when: "{{ 'typescript' in languages }}"
+
+sql_dialect:
+  type: str
+  help: SQL dialect for sqlfluff
+  choices: [postgres, clickhouse, tsql, mysql, sqlite, oracle, bigquery, snowflake, ansi]
+  default: postgres
+  when: "{{ 'sql' in languages }}"
+
+tests:
+  type: bool
+  help: Add pytest + pytest-cov?
+  default: true
+  when: "{{ 'python' in languages }}"
+
+docker:
+  type: bool
+  help: Will the project be shipped as a Docker image (adds trivy image scanning)?
+  default: false
+
+ci:
+  type: str
+  help: CI system
+  choices:
+    none: none
+    GitHub Actions: github
+    GitLab CI: gitlab
+    both: both
+  default: "{{ 'github' if size == 'large' else 'none' }}"
+  when: "{{ size == 'large' }}"
+
+renovate:
+  type: bool
+  help: Add Renovate for dependency updates?
+  default: false
+  when: "{{ size == 'large' }}"
+
+conventional_commit_hook:
+  type: bool
+  help: Check the commit message format with a commit-msg hook (conventional commits)?
+  default: false
+
+# =====================================================================================
+# Computed values and pinned tool versions (not asked, not stored in answers)
+# Keep tool versions in sync with machine/versions.env (checked by scripts/test-template.sh)
+# =====================================================================================
+
+package_name:
+  type: str
+  default: "{{ project_name | replace('-', '_') }}"
+  when: false
+
+uv_version:
+  type: str
+  default: "0.13.12"
+  when: false
+
+pnpm_version:
+  type: str
+  default: "12.25.1"
+  when: false
+
+trivy_version:
+  type: str
+  default: "0.77.0"
+  when: false
+
+trivy_sha256_linux_amd64:
+  type: str
+  default: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+  when: false
+
+gitleaks_version:
+  type: str
+  default: "8.30.1"
+  when: false
+
+gitleaks_sha256_linux_amd64:
+  type: str
+  default: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+  when: false

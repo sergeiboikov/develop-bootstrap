@@ -1,0 +1,93 @@
+{%- set py = 'python' in languages -%}
+{%- set ts = 'typescript' in languages -%}
+{%- set uv = package_manager == 'uv' -%}
+# Actions are pinned to full commit SHAs, not tags: a tag can be moved to malicious code
+# (trivy-action, March 2026). Renovate updates the SHAs together with the version comments.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # gitleaks scans the whole history
+{%- if uv %}
+
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
+        with:
+          version: "{{ uv_version }}"
+          enable-cache: true
+{%- else %}
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version-file: .python-version
+{%- endif %}
+{%- if ts %}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+{%- endif %}
+
+      - name: Install gitleaks and trivy
+        run: |
+          sh scripts/ci/install-tools.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: |
+{%- if uv %}
+          uv sync --frozen
+{%- else %}
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install --group dev{% if py %} -e .{% endif %}
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+{%- endif %}
+{%- if ts %}
+          pnpm install --frozen-lockfile
+{%- endif %}
+
+      - name: pre-commit
+        # no-commit-to-branch protects local work, CI also runs on main
+        # gitleaks runs below on the whole history
+        env:
+          SKIP: no-commit-to-branch,gitleaks
+        run: {% if uv %}uv run {% endif %}pre-commit run --all-files --show-diff-on-failure
+
+      - name: gitleaks
+        run: gitleaks git --redact --no-banner --verbose .
+{%- if py and tests %}
+
+      - name: pytest
+        run: {% if uv %}uv run {% endif %}pytest
+{%- endif %}
+{%- if ts %}
+
+      - name: vitest
+        run: pnpm test
+{%- endif %}
+
+      - name: trivy fs
+        run: trivy fs .
+{%- if docker %}
+
+      - name: trivy image
+        if: hashFiles('Dockerfile') != ''
+        run: |
+          docker build -t {{ project_name }}:ci .
+          trivy image {{ project_name }}:ci
+{%- endif %}

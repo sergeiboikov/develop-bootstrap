@@ -1,0 +1,92 @@
+{%- set py = 'python' in languages -%}
+{%- set ts = 'typescript' in languages -%}
+{%- set uv = package_manager == 'uv' -%}
+{%- set run = 'uv run ' if uv else '{{ venv_bin }}/' -%}
+# Project commands: `just --list`
+# https://just.systems
+
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+{%- if not uv %}
+
+python := if os_family() == "windows" { "python" } else { "python3" }
+venv_bin := if os_family() == "windows" { "./.venv/Scripts" } else { "./.venv/bin" }
+{%- endif %}
+
+# Show available commands
+default:
+    @just --list
+
+# Install dependencies and git hooks{% if uv %}, create requirements*.txt (they must exist before the first commit){% endif %}
+setup:
+{%- if uv %}
+    uv sync
+{%- else %}
+    {{ '{{ python }}' }} -m venv .venv
+    {{ '{{ venv_bin }}' }}/python -m pip install --upgrade pip
+    {{ '{{ venv_bin }}' }}/python -m pip install --group dev{% if py %} -e .{% endif %}
+{%- endif %}
+{%- if ts %}
+    pnpm install
+{%- endif %}
+    {{ run }}pre-commit install
+{%- if uv %}
+    uv run pre-commit run uv-export --all-files
+    uv run pre-commit run uv-export-dev --all-files
+{%- endif %}
+
+# Run all checks (pre-commit hooks on every file)
+lint:
+    {{ run }}pre-commit run --all-files
+
+# Format and autofix code
+fmt:
+{%- if py %}
+    {{ run }}ruff check --fix .
+    {{ run }}ruff format .
+{%- endif %}
+{%- if ts %}
+    pnpm exec biome check --write .
+{%- endif %}
+{%- if 'sql' in languages %}
+    {{ run }}sqlfluff fix .
+{%- endif %}
+{%- if not py and not ts and 'sql' not in languages %}
+    @echo "nothing to format"
+{%- endif %}
+{%- if (py and tests) or ts %}
+
+# Run tests
+test:
+{%- if py and tests %}
+    {{ run }}pytest
+{%- endif %}
+{%- if ts %}
+    pnpm test
+{%- endif %}
+{%- endif %}
+{%- if (py and size == 'large') or ts %}
+
+# Type checking
+typecheck:
+{%- if py and size == 'large' %}
+    {{ run }}mypy
+{%- endif %}
+{%- if ts %}
+    pnpm exec tsc --noEmit
+{%- endif %}
+{%- endif %}
+
+# Scan dependencies and configs for vulnerabilities (settings in trivy.yaml)
+scan:
+    trivy fs .
+{%- if docker %}
+
+# Build the Docker image and scan it
+scan-image tag="{{ project_name }}:scan":
+    docker build -t {{ '{{ tag }}' }} .
+    trivy image {{ '{{ tag }}' }}
+{%- endif %}
+
+# Pull changes from the project template (develop-bootstrap)
+update-template:
+    copier update

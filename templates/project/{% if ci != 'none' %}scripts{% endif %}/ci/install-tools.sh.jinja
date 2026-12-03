@@ -1,0 +1,33 @@
+#!/usr/bin/env sh
+# Install pinned gitleaks and trivy on a Linux x86_64 CI runner.
+# Checksums are pinned here, not taken from the release: a compromised release cannot change them.
+set -eu
+
+TRIVY_VERSION="{{ trivy_version }}"
+TRIVY_SHA256="{{ trivy_sha256_linux_amd64 }}"
+GITLEAKS_VERSION="{{ gitleaks_version }}"
+GITLEAKS_SHA256="{{ gitleaks_sha256_linux_amd64 }}"
+
+BIN_DIR="${BIN_DIR:-$HOME/.local/bin}"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+mkdir -p "$BIN_DIR"
+
+install_tool() {
+    name="$1" url="$2" sha="$3"
+    archive="$TMP_DIR/$name.tar.gz"
+    curl -fsSL -o "$archive" "$url"
+    echo "$sha  $archive" | sha256sum -c -
+    tar -xzf "$archive" -C "$TMP_DIR" "$name"
+    install -m 0755 "$TMP_DIR/$name" "$BIN_DIR/$name"
+}
+
+install_tool trivy \
+    "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
+    "$TRIVY_SHA256"
+install_tool gitleaks \
+    "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+    "$GITLEAKS_SHA256"
+
+"$BIN_DIR/trivy" --version
+"$BIN_DIR/gitleaks" version

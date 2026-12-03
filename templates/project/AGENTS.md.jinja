@@ -1,0 +1,73 @@
+{%- set py = 'python' in languages -%}
+{%- set ts = 'typescript' in languages -%}
+{%- set uv = package_manager == 'uv' -%}
+# {{ project_name }}
+{% if project_description %}
+{{ project_description }}
+{% endif %}
+Инструкции для разработчиков и AI-агентов. Проект создан из шаблона develop-bootstrap, общие настройки обновляются командой `just update-template`.
+
+## Команды
+
+| Команда | Что делает |
+|---|---|
+| `just setup` | ставит зависимости и git-хуки |
+| `just lint` | запускает все проверки pre-commit по всем файлам |
+| `just fmt` | форматирует код и исправляет то, что можно исправить автоматически |
+{%- if (py and tests) or ts %}
+| `just test` | запускает тесты |
+{%- endif %}
+{%- if (py and size == 'large') or ts %}
+| `just typecheck` | проверяет типы |
+{%- endif %}
+| `just scan` | ищет уязвимости и ошибки конфигурации (Trivy) |
+{%- if docker %}
+| `just scan-image` | собирает Docker-образ и проверяет его Trivy |
+{%- endif %}
+
+Перед завершением задачи запусти `just lint`{% if (py and tests) or ts %} и `just test`{% endif %}.
+
+## Правила
+
+- Не коммить в `main`: работа ведется в ветках.
+- Сообщения коммитов в формате conventional commits (`feat:`, `fix:`, `chore:` ...), их генерирует opencommit (`oco`).
+- Не обходи хуки (`--no-verify`, `SKIP=...`): если хук падает, исправь причину.
+- Секреты не попадают в репозиторий: `.env` в `.gitignore`, gitleaks проверяет каждый коммит.
+- Конфиги проверок (`pyproject.toml`, `.pre-commit-config.yaml`, `.sqlfluff`, `.yamllint`, `trivy.yaml`) приходят из шаблона. Не ослабляй правила без явной причины, исключения оформляй точечно (`per-file-ignores`, `.trivyignore`).
+{%- if py %}
+
+## Python
+
+- Python {{ python_version }}+, код в `src/{{ package_name }}/`{% if tests %}, тесты в `tests/`{% endif %}.
+{%- if uv %}
+- Зависимости только через uv: `uv add <pkg>`, `uv add --dev <pkg>`. `uv.lock` коммитится. `requirements*.txt` генерируются хуком из `uv.lock`, руками их не правь.
+{%- else %}
+- Зависимости описываются в `pyproject.toml`, ставятся через pip в `.venv`. Перед коммитом активируй venv: хуки берут инструменты из PATH.
+{%- endif %}
+- Стиль: ruff (длина строки 120, docstrings в стиле google).
+{%- if size == 'large' %}
+- Типы: mypy в strict-режиме, новый код полностью аннотирован.
+{%- endif %}
+{%- endif %}
+{%- if ts %}
+
+## TypeScript
+
+- Node.js {{ node_version }}, менеджер пакетов pnpm (версия зафиксирована в `package.json`).
+- `tsconfig` в strict-режиме, линтер и форматтер Biome, тесты vitest (`*.test.ts` рядом с кодом).
+{%- endif %}
+{%- if 'sql' in languages %}
+
+## SQL
+
+- Диалект {{ sql_dialect }}, проверки sqlfluff (`.sqlfluff`).
+- Ключевые слова, функции, типы и литералы в UPPERCASE, идентификаторы в snake_case.
+- Явные алиасы через `AS`, `INNER JOIN` вместо `JOIN`, `<>` вместо `!=`, запросы заканчиваются `;`.
+{%- endif %}
+{%- if size == 'large' %}
+
+## Большой проект
+
+- Изменения начинаются со спецификации в OpenSpec (`openspec/`): сначала предложение изменения, потом код.
+- Для поиска по коду используй ast-index (`ast-index search <query>`, `ast-index usages <symbol>`). Индекс обновляется командой `ast-index update`.
+{%- endif %}

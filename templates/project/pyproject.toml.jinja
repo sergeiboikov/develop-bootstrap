@@ -1,0 +1,135 @@
+{%- set py = 'python' in languages -%}
+{%- if py -%}
+[build-system]
+# hatchling: works with both uv and pip, finds src/<package> automatically, no version pin to bump
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+
+{% endif -%}
+[project]
+name = "{{ project_name }}"
+version = "0.0.1"
+description = "{{ project_description }}"
+readme = "README.md"
+requires-python = ">={{ python_version }}"
+{%- if author_name or author_email %}
+authors = [
+    { name = "{{ author_name }}", email = "{{ author_email }}" },
+]
+{%- endif %}
+dependencies = []
+
+
+# PEP 735: understood by uv and by pip >= 25.1 (`pip install --group dev`)
+[dependency-groups]
+dev = [
+    "codespell>=2.4.3",
+{%- if conventional_commit_hook %}
+    "conventional-pre-commit>=4.5.0",
+{%- endif %}
+{%- if py and size == 'large' %}
+    "mypy>=2.4.1",
+{%- endif %}
+    "pre-commit>=4.7.0",
+    "pre-commit-hooks>=6.0.0",
+{%- if py and tests %}
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+{%- endif %}
+{%- if py %}
+    "ruff>=0.17.6",
+{%- endif %}
+{%- if 'sql' in languages %}
+    "sqlfluff>=4.5.0",
+{%- endif %}
+    "yamllint>=1.38.0",
+]
+{%- if not py and package_manager == 'uv' %}
+
+
+# Not a Python package: the venv only holds the dev tools
+[tool.uv]
+package = false
+{%- endif %}
+
+
+# =====================================================================================
+# Codespell
+# =====================================================================================
+
+[tool.codespell]
+skip = "*.lock,pnpm-lock.yaml,package-lock.json,requirements*.txt"
+{%- if py %}
+
+
+# =====================================================================================
+# Ruff
+# =====================================================================================
+
+[tool.ruff]
+# .venv, venv, .vscode, site-packages, node_modules, build, dist are excluded by default
+line-length = 120
+indent-width = 4
+# Respect excludes even when pre-commit passes file names explicitly
+force-exclude = true
+
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes: undefined names, unused imports and variables
+    "I",    # isort: import sorting
+    "UP",   # pyupgrade: modern syntax for the target Python version
+    "B",    # flake8-bugbear: likely bugs and design problems
+    "SIM",  # flake8-simplify
+    "RUF",  # ruff-specific rules
+    "D",    # pydocstyle (google convention, see below)
+]
+# The google convention already disables D203, D204, D213, D215, D400, D401, D404, D406-D409, D413
+ignore = [
+    "D100",  # Missing docstring in public module
+    "D104",  # Missing docstring in public package
+    "D105",  # Missing docstring in magic method
+    "D107",  # Missing docstring in __init__
+    "D403",  # First word of the first line should be capitalized
+    "D415",  # First line should end with a period, question mark, or exclamation point
+    "D418",  # Function decorated with @overload shouldn't contain a docstring
+]
+
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]  # re-exports
+"tests/**" = ["D"]
+
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+
+[tool.ruff.lint.isort]
+lines-after-imports = 2
+{%- endif %}
+{%- if py and tests %}
+
+
+# =====================================================================================
+# Pytest
+# =====================================================================================
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov={{ package_name }} --cov-report=term-missing"
+{%- endif %}
+{%- if py and size == 'large' %}
+
+
+# =====================================================================================
+# Mypy
+# =====================================================================================
+
+[tool.mypy]
+strict = true
+files = ["src"{% if tests %}, "tests"{% endif %}]
+{%- endif %}

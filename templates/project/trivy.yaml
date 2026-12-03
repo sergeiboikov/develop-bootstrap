@@ -1,0 +1,18 @@
+# Trivy settings, read automatically from the project root
+# https://trivy.dev/latest/docs/references/configuration/config-file/
+
+scan:
+  # Secrets are checked by gitleaks
+  scanners:
+    - vuln
+    - misconfig
+
+severity:
+  - HIGH
+  - CRITICAL
+
+exit-code: 1
+
+vulnerability:
+  # Do not block work on vulnerabilities that have no fix yet
+  ignore-unfixed: true

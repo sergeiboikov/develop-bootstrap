@@ -1,0 +1,62 @@
+{%- set py = 'python' in languages -%}
+{%- set ts = 'typescript' in languages -%}
+{%- set uv = package_manager == 'uv' -%}
+# Tool versions are pinned; gitleaks and trivy are installed with checksum verification.
+{%- if ts %}
+
+image: node:{{ node_version }}-trixie
+{%- elif uv %}
+
+image: ghcr.io/astral-sh/uv:{{ uv_version }}-python{{ python_version }}-trixie
+{%- else %}
+
+image: python:{{ python_version }}-trixie
+{%- endif %}
+
+variables:
+  GIT_DEPTH: 0  # gitleaks scans the whole history
+  # no-commit-to-branch protects local work, CI also runs on main; gitleaks runs separately
+  SKIP: no-commit-to-branch,gitleaks
+{%- if uv %}
+  UV_CACHE_DIR: .cache/uv
+{%- endif %}
+
+cache:
+  key: "$CI_JOB_NAME"
+  paths:
+    - .cache/
+
+checks:
+  script:
+{%- if ts and uv %}
+    - curl -LsSf https://astral.sh/uv/{{ uv_version }}/install.sh | sh
+    - export PATH="$HOME/.local/bin:$PATH"
+{%- endif %}
+{%- if ts %}
+    - npm install --global pnpm@{{ pnpm_version }}
+{%- endif %}
+    - sh scripts/ci/install-tools.sh
+    - export PATH="$HOME/.local/bin:$PATH"
+{%- if uv %}
+    - uv sync --frozen
+{%- else %}
+    - python3 -m venv .venv
+    - .venv/bin/python -m pip install --upgrade pip
+    - .venv/bin/python -m pip install --group dev{% if py %} -e .{% endif %}
+    - export PATH="$PWD/.venv/bin:$PATH"
+{%- endif %}
+{%- if ts %}
+    - pnpm install --frozen-lockfile
+{%- endif %}
+    - {% if uv %}uv run {% endif %}pre-commit run --all-files --show-diff-on-failure
+    - gitleaks git --redact --no-banner --verbose .
+{%- if py and tests %}
+    - {% if uv %}uv run {% endif %}pytest
+{%- endif %}
+{%- if ts %}
+    - pnpm test
+{%- endif %}
+    - trivy fs .
+{%- if docker %}
+  # Docker image scanning in GitLab needs a docker-in-docker runner: run `just scan-image` there
+{%- endif %}

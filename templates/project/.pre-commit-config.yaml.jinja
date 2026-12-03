@@ -1,0 +1,217 @@
+{%- set run = 'uv run --frozen ' if package_manager == 'uv' else '' -%}
+# .pre-commit-config.yaml
+#
+# All hooks are local: tools come from the project venv or from the machine (gitleaks, trivy).
+# One source of versions, no downloads from GitHub, works in an offline customer environment.
+{%- if package_manager == 'uv' %}
+# `uv run` finds the venv tools even when the venv is not activated (commits from an IDE).
+{%- else %}
+# pip variant: activate the venv (.venv) before committing, the tools are taken from PATH.
+{%- endif %}
+
+default_install_hook_types: [pre-commit, pre-push{% if conventional_commit_hook %}, commit-msg{% endif %}]
+
+repos:
+
+  # ===================================================================================
+  # Common (pre-commit-hooks package)
+  # ===================================================================================
+  - repo: local
+    hooks:
+      - id: no-commit-to-branch
+        name: no commit to main
+        entry: {{ run }}no-commit-to-branch --branch main
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: trailing-whitespace
+        name: trim trailing whitespace
+        entry: {{ run }}trailing-whitespace-fixer
+        language: system
+        types: [text]
+      - id: end-of-file-fixer
+        name: fix end of files
+        entry: {{ run }}end-of-file-fixer
+        language: system
+        types: [text]
+      - id: mixed-line-ending
+        name: force LF line endings
+        entry: {{ run }}mixed-line-ending --fix=lf
+        language: system
+        types: [text]
+        exclude: \.(bat|cmd|ps1)$
+      - id: check-merge-conflict
+        name: check for merge conflict markers
+        entry: {{ run }}check-merge-conflict
+        language: system
+        types: [text]
+      - id: check-case-conflict
+        name: check for case conflicts (macOS, Windows)
+        entry: {{ run }}check-case-conflict
+        language: system
+      - id: check-added-large-files
+        name: check for added large files
+        entry: {{ run }}check-added-large-files --maxkb=1024
+        language: system
+      - id: check-toml
+        name: check toml
+        entry: {{ run }}check-toml
+        language: system
+        types: [toml]
+      - id: check-json
+        name: check json
+        entry: {{ run }}check-json
+        language: system
+        types: [json]
+        # JSON with comments
+        exclude: ^(.*tsconfig.*\.json|\.vscode/.*\.json)$
+      - id: codespell
+        name: codespell
+        entry: {{ run }}codespell
+        language: system
+        types: [text]
+{%- if conventional_commit_hook %}
+
+  # ===================================================================================
+  # Commit message: conventional commits
+  # ===================================================================================
+  - repo: local
+    hooks:
+      - id: conventional-pre-commit
+        name: conventional commit message
+        entry: {{ run }}conventional-pre-commit
+        language: system
+        stages: [commit-msg]
+{%- endif %}
+
+  # ===================================================================================
+  # Secrets (gitleaks binary from the machine)
+  # ===================================================================================
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks
+        entry: gitleaks git --pre-commit --staged --redact --no-banner --verbose
+        language: system
+        pass_filenames: false
+{%- if package_manager == 'uv' %}
+
+  # ===================================================================================
+  # uv: lock file is up to date, requirements*.txt for pip-only environments
+  # always_run: fast, and `just setup` creates the files before the first commit
+  # ===================================================================================
+  - repo: local
+    hooks:
+      - id: uv-lock-check
+        name: uv.lock matches pyproject.toml
+        entry: uv lock --check
+        language: system
+        always_run: true
+        pass_filenames: false
+      - id: uv-export
+        name: export requirements.txt
+        entry: uv export --frozen --quiet --no-dev --no-emit-project --output-file requirements.txt
+        language: system
+        always_run: true
+        pass_filenames: false
+      - id: uv-export-dev
+        name: export requirements-dev.txt
+        entry: uv export --frozen --quiet --only-group dev --no-emit-project --output-file requirements-dev.txt
+        language: system
+        always_run: true
+        pass_filenames: false
+{%- endif %}
+{%- if 'python' in languages %}
+
+  # ===================================================================================
+  # Python
+  # ===================================================================================
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff check
+        entry: {{ run }}ruff check --fix
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: ruff format
+        entry: {{ run }}ruff format
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+{%- if size == 'large' %}
+      - id: mypy
+        name: mypy
+        entry: {{ run }}mypy
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+{%- endif %}
+{%- endif %}
+{%- if 'typescript' in languages %}
+
+  # ===================================================================================
+  # TypeScript (tools from node_modules)
+  # ===================================================================================
+  - repo: local
+    hooks:
+      - id: biome
+        name: biome check
+        entry: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true
+        language: system
+        types_or: [javascript, jsx, ts, tsx, json]
+        require_serial: true
+      - id: tsc
+        name: tsc --noEmit
+        entry: pnpm exec tsc --noEmit
+        language: system
+        types_or: [ts, tsx]
+        pass_filenames: false
+{%- endif %}
+{%- if 'sql' in languages %}
+
+  # ===================================================================================
+  # SQL: fix first, then lint what could not be fixed automatically
+  # Settings (dialect included) live in .sqlfluff
+  # ===================================================================================
+  - repo: local
+    hooks:
+      - id: sqlfluff-fix
+        name: sqlfluff fix
+        entry: {{ run }}sqlfluff fix --show-lint-violations
+        language: system
+        types: [sql]
+        require_serial: true
+      - id: sqlfluff-lint
+        name: sqlfluff lint
+        entry: {{ run }}sqlfluff lint
+        language: system
+        types: [sql]
+        require_serial: true
+{%- endif %}
+
+  # ===================================================================================
+  # YAML (settings in .yamllint)
+  # ===================================================================================
+  - repo: local
+    hooks:
+      - id: yamllint
+        name: yamllint
+        entry: {{ run }}yamllint
+        language: system
+        types: [yaml]
+
+  # ===================================================================================
+  # Vulnerabilities and misconfigurations (trivy binary from the machine, settings in trivy.yaml)
+  # Runs on push, not on every commit: it is slower and needs the vulnerability DB
+  # ===================================================================================
+  - repo: local
+    hooks:
+      - id: trivy
+        name: trivy fs
+        entry: trivy fs --quiet .
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
