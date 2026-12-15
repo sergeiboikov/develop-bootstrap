@@ -40,6 +40,10 @@ dev = [
 {%- if py %}
     "ruff>=0.17.6",
 {%- endif %}
+{%- if 'java' in languages %}
+    # just from the venv: pre-commit calls the Java build through it on every OS
+    "rust-just>=1.59.0",
+{%- endif %}
 {%- if 'sql' in languages %}
     "sqlfluff>=4.5.0",
 {%- endif %}
@@ -59,7 +63,11 @@ package = false
 # =====================================================================================
 
 [tool.codespell]
-skip = "*.lock,pnpm-lock.yaml,package-lock.json,requirements*.txt"
+skip = "*.lock,pnpm-lock.yaml,package-lock.json,requirements*.txt{% if java_build == 'gradle' %},gradle.lockfile{% endif %}"
+{%- if 'java' in languages and size == 'large' %}
+# Error Prone: plugin and dependency names
+ignore-words-list = "errorprone"
+{%- endif %}
 {%- if py %}
 
 

@@ -2,6 +2,10 @@
 {%- set ts = 'typescript' in languages -%}
 {%- set uv = package_manager == 'uv' -%}
 {%- set run = 'uv run ' if uv else '{{ venv_bin }}/' -%}
+{%- set java = 'java' in languages -%}
+{%- set gradle = java_build == 'gradle' -%}
+{%- set jw = '{{ java_wrapper }}' -%}
+{%- set jq = '--quiet' if gradle else '--quiet --batch-mode' -%}
 # Project commands: `just --list`
 # https://just.systems
 
@@ -11,12 +15,21 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 python := if os_family() == "windows" { "python" } else { "python3" }
 venv_bin := if os_family() == "windows" { "./.venv/Scripts" } else { "./.venv/bin" }
 {%- endif %}
+{%- if java %}
+{%- if gradle %}
+
+java_wrapper := if os_family() == "windows" { ".\\gradlew.bat" } else { "./gradlew" }
+{%- else %}
+
+java_wrapper := if os_family() == "windows" { ".\\mvnw.cmd" } else { "./mvnw" }
+{%- endif %}
+{%- endif %}
 
 # Show available commands
 default:
     @just --list
 
-# Install dependencies and git hooks{% if uv %}, create requirements*.txt (they must exist before the first commit){% endif %}
+# Install dependencies and git hooks{% if uv %}, create requirements*.txt (they must exist before the first commit){% endif %}{% if java and gradle %}, write gradle.lockfile{% endif %}
 setup:
 {%- if uv %}
     uv sync
@@ -27,6 +40,11 @@ setup:
 {%- endif %}
 {%- if ts %}
     pnpm install
+{%- endif %}
+{%- if java and gradle %}
+    {{ jw }} {{ jq }} dependencies --write-locks
+{%- elif java %}
+    {{ jw }} {{ jq }} test-compile
 {%- endif %}
     {{ run }}pre-commit install
 {%- if uv %}
@@ -50,10 +68,13 @@ fmt:
 {%- if 'sql' in languages %}
     {{ run }}sqlfluff fix .
 {%- endif %}
-{%- if not py and not ts and 'sql' not in languages %}
+{%- if java %}
+    {{ jw }} {{ jq }} {{ 'spotlessApply' if gradle else 'spotless:apply' }}
+{%- endif %}
+{%- if not py and not ts and not java and 'sql' not in languages %}
     @echo "nothing to format"
 {%- endif %}
-{%- if (py and tests) or ts %}
+{%- if (py and tests) or ts or java %}
 
 # Run tests
 test:
@@ -63,8 +84,11 @@ test:
 {%- if ts %}
     pnpm test
 {%- endif %}
+{%- if java %}
+    {{ jw }} {{ '--batch-mode ' if not gradle }}test
 {%- endif %}
-{%- if (py and size == 'large') or ts %}
+{%- endif %}
+{%- if (py and size == 'large') or ts or java %}
 
 # Type checking
 typecheck:
@@ -74,6 +98,18 @@ typecheck:
 {%- if ts %}
     pnpm exec tsc --noEmit
 {%- endif %}
+{%- if java %}
+    {{ jw }} {{ jq }} {{ 'compileJava compileTestJava' if gradle else 'test-compile' }}
+{%- endif %}
+{%- endif %}
+{%- if java %}
+
+# Called by the pre-commit hooks: the same command on every OS
+_java-format:
+    {{ jw }} {{ jq }} {{ 'spotlessApply' if gradle else 'spotless:apply' }}
+
+_java-compile:
+    {{ jw }} {{ jq }} {{ 'compileJava compileTestJava' if gradle else 'test-compile' }}
 {%- endif %}
 
 # Scan dependencies and configs for vulnerabilities (settings in trivy.yaml)

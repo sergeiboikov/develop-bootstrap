@@ -21,6 +21,15 @@ dist/
 .mypy_cache/
 .coverage
 htmlcov/
+{%- if 'java' in languages %}
+
+# Java
+.gradle/
+.kotlin/
+target/
+*.class
+.mvn/wrapper/maven-wrapper.jar
+{%- endif %}
 {%- if 'typescript' in languages %}
 
 # Node

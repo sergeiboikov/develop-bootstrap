@@ -6,14 +6,21 @@
 # Idempotent: installed tools with the right version are skipped.
 # Shows what will be installed or changed and asks for confirmation first.
 #
-# Usage: scripts/install.sh [--yes]
+# Usage: scripts/install.sh [--yes] [--java]
 set -euo pipefail
 
 YES=0
+JAVA=0
 for arg in "$@"; do
     case "$arg" in
         -y | --yes) YES=1 ;;
-        -h | --help) echo "Usage: $0 [--yes]   (--yes: install without asking)"; exit 0 ;;
+        --java) JAVA=1 ;;
+        -h | --help)
+            echo "Usage: $0 [--yes] [--java]"
+            echo "  --yes   install without asking"
+            echo "  --java  also install a JDK (Temurin ${JAVA_VERSION:-from versions.env}) for Java projects"
+            exit 0
+            ;;
         *) echo "Unknown argument: $arg"; exit 2 ;;
     esac
 done
@@ -98,6 +105,8 @@ need_link() {  # target link_path: true unless link_path is a link that resolves
 }
 need_bin_in_path() { case ":$PATH:" in *":$BIN_DIR:"*) return 1 ;; *) return 0 ;; esac; }
 need_git_config() { [[ "$(git config --global "$1" || true)" != "$2" ]]; }  # key value
+# JDK only with --java. macOS ships /usr/bin/javac stubs without a JDK: check that javac really runs
+need_jdk() { [[ $JAVA == 1 ]] && ! javac -version >/dev/null 2>&1; }
 
 # Download a release archive, verify the pinned checksum, put the binary into BIN_DIR
 install_pinned() {  # name version url sha version_cmd
@@ -170,6 +179,7 @@ fi
 CLAUDE_LINK="$HOME/.claude/skills/project-bootstrap"
 
 WINGET_IDS=(git:Git.Git uv:astral-sh.uv just:Casey.Just node:OpenJS.NodeJS.LTS pnpm:pnpm.pnpm)
+[[ $JAVA == 1 ]] && WINGET_IDS+=("javac:EclipseAdoptium.Temurin.${JAVA_VERSION}.JDK")
 
 # =====================================================================================
 # Plan: what will be installed or changed. Nothing is touched before confirmation.
@@ -192,6 +202,7 @@ case "$PLATFORM" in
                 [[ "$pkg" == node ]] && NODE_LATER=1
             fi
         done
+        need_jdk && add "JDK ${JAVA_VERSION}: brew install --cask temurin@${JAVA_VERSION} (the installer asks for the password)"
         ;;
     WINDOWS_*)
         have winget || { echo "winget is required (App Installer from Microsoft Store)"; exit 1; }
@@ -258,6 +269,11 @@ case "$PLATFORM" in
         for pkg in git uv just node pnpm; do
             if have "$pkg"; then echo "$pkg: already installed"; else brew install "$pkg"; fi
         done
+        if need_jdk; then
+            brew install --cask "temurin@${JAVA_VERSION}"
+        elif [[ $JAVA == 1 ]]; then
+            echo "JDK: already installed ($(javac -version 2>&1))"
+        fi
         ;;
     WINDOWS_*)
         for entry in "${WINGET_IDS[@]}"; do
@@ -285,6 +301,7 @@ case "$PLATFORM" in
         have uv || curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
         have just || uv tool install rust-just
         have node || echo "warn: install Node.js with your package manager"
+        need_jdk && echo "warn: install JDK ${JAVA_VERSION} with your package manager (for Java projects)"
         have pnpm || { have npm && npm install --global "pnpm@${PNPM_VERSION}"; }
         ;;
 esac

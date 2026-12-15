@@ -48,6 +48,7 @@ languages:
     Python: python
     TypeScript: typescript
     SQL: sql
+    Java: java
   default: [python]
   validator: "{% if not languages %}Choose at least one language{% endif %}"
 
@@ -81,6 +82,32 @@ node_version:
   help: Node.js major version
   default: "26"
   when: "{{ 'typescript' in languages }}"
+
+java_version:
+  type: str
+  help: Java version (LTS; a JDK of this version is needed on the machine)
+  choices: ["21", "25"]
+  default: "25"
+  when: "{{ 'java' in languages }}"
+
+java_build_tool:
+  type: str
+  help: Java build tool (its wrapper is committed, no global install needed)
+  choices:
+    Gradle (Kotlin DSL): gradle
+    Maven: maven
+  default: gradle
+  when: "{{ 'java' in languages }}"
+
+java_group:
+  type: str
+  help: Java group id, also the base package (e.g. com.example)
+  default: com.example
+  validator: >-
+    {% if not (java_group | regex_search('^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$')) %}
+    Use lowercase dot-separated identifiers, e.g. com.example
+    {% endif %}
+  when: "{{ 'java' in languages }}"
 
 sql_dialect:
   type: str
@@ -130,6 +157,22 @@ conventional_commit_hook:
 package_name:
   type: str
   default: "{{ project_name | replace('-', '_') }}"
+  when: false
+
+# gradle, maven or none: one value for file names and conditions
+java_build:
+  type: str
+  default: "{{ java_build_tool if 'java' in languages else 'none' }}"
+  when: false
+
+java_package:
+  type: str
+  default: "{{ java_group }}.{{ package_name }}"
+  when: false
+
+java_package_path:
+  type: str
+  default: "{{ java_package | replace('.', '/') }}"
   when: false
 
 uv_version:

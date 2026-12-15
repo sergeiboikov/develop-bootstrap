@@ -1,6 +1,8 @@
 {%- set py = 'python' in languages -%}
 {%- set ts = 'typescript' in languages -%}
 {%- set uv = package_manager == 'uv' -%}
+{%- set java = 'java' in languages -%}
+{%- set gradle = java_build == 'gradle' -%}
 # Tool versions are pinned; gitleaks and trivy are installed with checksum verification.
 {%- if ts %}
 
@@ -16,7 +18,12 @@ image: python:{{ python_version }}-trixie
 variables:
   GIT_DEPTH: 0  # gitleaks scans the whole history
   # no-commit-to-branch protects local work, CI also runs on main; gitleaks runs separately
+{%- if java %}
+  # Java hooks need a JDK: the java job runs the same checks in a JDK image
+  SKIP: no-commit-to-branch,gitleaks,java-format,java-compile
+{%- else %}
   SKIP: no-commit-to-branch,gitleaks
+{%- endif %}
 {%- if uv %}
   UV_CACHE_DIR: .cache/uv
 {%- endif %}
@@ -59,4 +66,22 @@ checks:
     - trivy fs .
 {%- if docker %}
   # Docker image scanning in GitLab needs a docker-in-docker runner: run `just scan-image` there
+{%- endif %}
+{%- if java %}
+
+java:
+  image: eclipse-temurin:{{ java_version }}-jdk
+  variables:
+{%- if gradle %}
+    GRADLE_USER_HOME: $CI_PROJECT_DIR/.cache/gradle
+{%- else %}
+    MAVEN_USER_HOME: $CI_PROJECT_DIR/.cache/maven
+    MAVEN_ARGS: --batch-mode -Dmaven.repo.local=$CI_PROJECT_DIR/.cache/m2
+{%- endif %}
+  script:
+{%- if gradle %}
+    - ./gradlew --no-daemon spotlessCheck build
+{%- else %}
+    - ./mvnw spotless:check verify
+{%- endif %}
 {%- endif %}

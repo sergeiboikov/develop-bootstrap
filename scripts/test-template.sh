@@ -40,6 +40,9 @@ if command -v just >/dev/null; then JUST=(just); else JUST=(uvx --from rust-just
 if command -v copier >/dev/null; then COPIER=(copier); else COPIER=(uvx copier); fi
 SKIP_HOOKS=""
 command -v gitleaks >/dev/null || { echo "warn: gitleaks not installed, its hook is skipped"; SKIP_HOOKS="gitleaks"; }
+# macOS ships /usr/bin/javac stubs without a JDK: check that javac really runs
+HAVE_JDK=1
+javac -version >/dev/null 2>&1 || { echo "warn: no JDK, Java scenarios are only rendered, not built"; HAVE_JDK=0; }
 
 # -------------------------------------------------------------------------------------
 # Template as a git repository with a version tag (copier needs one for `update`)
@@ -59,8 +62,26 @@ SCENARIOS=(
     "py-small|languages=[python]"
     "py-pip|languages=[python] package_manager=pip"
     "ts-sql|languages=[typescript,sql] sql_dialect=postgres"
+    "java-gradle|languages=[java] java_build_tool=gradle"
+    "java-maven-pip|languages=[java,sql] java_build_tool=maven package_manager=pip java_version=21"
+    "java-maven-large|languages=[python,java] java_build_tool=maven size=large ci=both java_group=org.acme.tools"
+    "java-gradle-large|languages=[java,typescript] java_build_tool=gradle size=large ci=gitlab"
     "full-large|languages=[python,typescript,sql] size=large ci=both docker=true renovate=true conventional_commit_hook=true"
 )
+
+# Java scenarios without a JDK: check what the template renders, nothing is run
+check_java_render() {
+    local name="$1" data="$2" wrapper app package
+    if [[ "$data" == *java_build_tool=maven* ]]; then wrapper=mvnw; else wrapper=gradlew; fi
+    [[ -x "$wrapper" ]] || { echo "FAIL: $wrapper is missing or not executable"; exit 1; }
+    app="$(find src/main/java -name App.java)"
+    [[ -n "$app" && -n "$(find src/test/java -name AppTest.java)" ]] || { echo "FAIL: App.java or AppTest.java is missing"; exit 1; }
+    package="$(sed -n 's/^package \(.*\);$/\1/p' "$app")"
+    if [[ "src/main/java/${package//.//}/App.java" != "$app" ]]; then
+        echo "FAIL: $app does not match its package $package"; exit 1
+    fi
+    echo "ok: $name rendered ($wrapper, $app)"
+}
 
 run_scenario() {
     local name="$1" data="$2" dst="$WORK/out/$name" args=()
@@ -74,6 +95,10 @@ run_scenario() {
         "${args[@]}" "$TPL" "$dst"
     (
         cd "$dst"
+        if [[ "$data" == *java* && $HAVE_JDK == 0 ]]; then
+            check_java_render "$name" "$data"
+            exit 0
+        fi
         git init -q -b feature
         git config user.name test && git config user.email test@example.com
         if [[ "$data" == *package_manager=pip* ]]; then
@@ -82,6 +107,7 @@ run_scenario() {
         else
             "${JUST[@]}" setup >/dev/null 2>&1
         fi
+        if [[ -f gradlew && ! -f gradle.lockfile ]]; then echo "FAIL: just setup did not write gradle.lockfile"; exit 1; fi
         git add -A
         SKIP="$SKIP_HOOKS" "${JUST[@]}" lint
         if "${JUST[@]}" --summary | tr ' ' '\n' | grep -qx test; then "${JUST[@]}" test >/dev/null && echo "ok: just test"; fi

@@ -169,6 +169,29 @@ repos:
         types_or: [ts, tsx]
         pass_filenames: false
 {%- endif %}
+{%- if 'java' in languages %}
+
+  # ===================================================================================
+  # Java ({{ 'Gradle' if java_build == 'gradle' else 'Maven' }} wrapper, called through just: ./{{ 'gradlew' if java_build == 'gradle' else 'mvnw' }} on macOS/Linux, the .{{ 'bat' if java_build == 'gradle' else 'cmd' }} script on Windows)
+  # Runs when Java code or the build files change
+  # ===================================================================================
+  - repo: local
+    hooks:
+      - id: java-format
+        name: spotless (palantir-java-format)
+        entry: {{ run }}just _java-format
+        language: system
+        files: ^(.*\.java|{{ 'build\.gradle\.kts|settings\.gradle\.kts|gradle\.lockfile' if java_build == 'gradle' else 'pom\.xml' }})$
+        pass_filenames: false
+        require_serial: true
+      - id: java-compile
+        name: javac -Xlint:all -Werror{% if size == 'large' %} + Error Prone{% endif %}
+        entry: {{ run }}just _java-compile
+        language: system
+        files: ^(.*\.java|{{ 'build\.gradle\.kts|settings\.gradle\.kts|gradle\.lockfile' if java_build == 'gradle' else 'pom\.xml' }})$
+        pass_filenames: false
+        require_serial: true
+{%- endif %}
 {%- if 'sql' in languages %}
 
   # ===================================================================================

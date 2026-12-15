@@ -1,0 +1,16 @@
+package {{ java_package }};
+
+/** Entry point of {{ project_name }}. */
+public final class App {
+    private App() {}
+
+    /**
+     * Returns a greeting.
+     *
+     * @param name who to greet
+     * @return the greeting
+     */
+    public static String greet(String name) {
+        return "Hello, " + name + "!";
+    }
+}

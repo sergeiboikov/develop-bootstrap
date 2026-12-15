@@ -21,6 +21,7 @@
 | Практика | Профиль |
 |---|---|
 | git, uv, just, node, pnpm, copier | base |
+| JDK (Temurin, версия `JAVA_VERSION` из `scripts/versions.env`): только с флагом `--java`, Homebrew cask на macOS, winget на Windows. Gradle и Maven глобально не ставятся | optional |
 | gitleaks, trivy, ast-index: бинарники из релизов GitHub с закрепленными в `scripts/versions.env` контрольными суммами | base |
 | openspec (npm, фиксированная версия) | base |
 | opencommit из форка `sergeiboikov/opencommit` (устранены уязвимости, убран лишний функционал): архив закрепленного коммита с проверкой контрольной суммы, установка через `npm install -g <файл>` (npm 12 не ставит пакеты из git) | base |
@@ -95,6 +96,21 @@
 | Biome (линтер + форматтер) | base |
 | vitest | base |
 
+## Java
+
+| Практика | Профиль |
+|---|---|
+| JDK 21 или 25 (LTS), `.java-version` | base |
+| Сборщик - вопрос шаблона: Gradle (Kotlin DSL) или Maven | base |
+| Только wrapper (`gradlew`, `mvnw`), версия и SHA256 дистрибутива закреплены в его properties; в CI `setup-gradle` проверяет `gradle-wrapper.jar` | base |
+| Gradle: `gradle.lockfile` (dependency locking) в репозитории, без него Trivy не видит зависимости | base |
+| Maven: точные версии зависимостей, версии всех плагинов закреплены | base |
+| Spotless + palantir-java-format (отступ 4 и строка 120, как в `.editorconfig` и ruff) | base |
+| `javac -Xlint:all -Werror` | base |
+| JUnit + JaCoCo | base |
+| Хуки pre-commit вызывают сборку через `just` (`rust-just` в venv): одна команда на macOS, Linux и Windows | base |
+| Error Prone | large |
+
 ## SQL
 
 | Практика | Профиль |
@@ -121,11 +137,14 @@
 
 | Вопрос | Значения |
 |---|---|
-| `languages` | python, typescript, sql (несколько) |
+| `languages` | python, typescript, sql, java (несколько) |
 | `size` | small, large |
 | `package_manager` | uv, pip |
 | `python_version` | 3.12, 3.13, 3.14 |
 | `node_version` | 26 |
+| `java_version` | 21, 25 |
+| `java_build_tool` | gradle, maven |
+| `java_group` | com.example, ... |
 | `sql_dialect` | postgres, ... |
 | `ci` | none, github, gitlab, both |
 | `tests` | да, нет |

@@ -1,6 +1,8 @@
 {%- set py = 'python' in languages -%}
 {%- set ts = 'typescript' in languages -%}
 {%- set uv = package_manager == 'uv' -%}
+{%- set java = 'java' in languages -%}
+{%- set gradle = java_build == 'gradle' -%}
 # {{ project_name }}
 {% if project_description %}
 {{ project_description }}
@@ -14,10 +16,10 @@
 | `just setup` | ставит зависимости и git-хуки |
 | `just lint` | запускает все проверки pre-commit по всем файлам |
 | `just fmt` | форматирует код и исправляет то, что можно исправить автоматически |
-{%- if (py and tests) or ts %}
+{%- if (py and tests) or ts or java %}
 | `just test` | запускает тесты |
 {%- endif %}
-{%- if (py and size == 'large') or ts %}
+{%- if (py and size == 'large') or ts or java %}
 | `just typecheck` | проверяет типы |
 {%- endif %}
 | `just scan` | ищет уязвимости и ошибки конфигурации (Trivy) |
@@ -25,7 +27,7 @@
 | `just scan-image` | собирает Docker-образ и проверяет его Trivy |
 {%- endif %}
 
-Перед завершением задачи запусти `just lint`{% if (py and tests) or ts %} и `just test`{% endif %}.
+Перед завершением задачи запусти `just lint`{% if (py and tests) or ts or java %} и `just test`{% endif %}.
 
 ## Правила
 
@@ -33,7 +35,7 @@
 - Сообщения коммитов в формате conventional commits (`feat:`, `fix:`, `chore:` ...), их генерирует opencommit (`oco`).
 - Не обходи хуки (`--no-verify`, `SKIP=...`): если хук падает, исправь причину.
 - Секреты не попадают в репозиторий: `.env` в `.gitignore`, gitleaks проверяет каждый коммит.
-- Конфиги проверок (`pyproject.toml`, `.pre-commit-config.yaml`, `.sqlfluff`, `.yamllint`, `trivy.yaml`) приходят из шаблона. Не ослабляй правила без явной причины, исключения оформляй точечно (`per-file-ignores`, `.trivyignore`).
+- Конфиги проверок (`pyproject.toml`, `.pre-commit-config.yaml`, `.sqlfluff`, `.yamllint`, `trivy.yaml`{% if java %}, настройки Spotless и компилятора в `{{ 'build.gradle.kts' if gradle else 'pom.xml' }}`{% endif %}) приходят из шаблона. Не ослабляй правила без явной причины, исключения оформляй точечно (`per-file-ignores`, `.trivyignore`).
 {%- if py %}
 
 ## Python
@@ -55,6 +57,22 @@
 
 - Node.js {{ node_version }}, менеджер пакетов pnpm (версия зафиксирована в `package.json`).
 - `tsconfig` в strict-режиме, линтер и форматтер Biome, тесты vitest (`*.test.ts` рядом с кодом).
+{%- endif %}
+{%- if java %}
+
+## Java
+
+- JDK {{ java_version }} (`.java-version`), сборка {{ 'Gradle' if gradle else 'Maven' }} через wrapper: `{{ './gradlew' if gradle else './mvnw' }}`, на Windows `{{ 'gradlew.bat' if gradle else 'mvnw.cmd' }}`. Глобально {{ 'Gradle' if gradle else 'Maven' }} не нужен, версия и контрольная сумма дистрибутива закреплены в `{{ 'gradle/wrapper/gradle-wrapper.properties' if gradle else '.mvn/wrapper/maven-wrapper.properties' }}`.
+- Код в `src/main/java/{{ java_package_path }}/`, тесты JUnit в `src/test/java/{{ java_package_path }}/`.
+{%- if gradle %}
+- Зависимости описываются в `build.gradle.kts`, точные версии закреплены в `gradle.lockfile`. После изменения зависимостей запусти `just setup` (`./gradlew dependencies --write-locks`) и закоммить lockfile: по нему Trivy ищет уязвимости, а сборка падает, если он устарел.
+{%- else %}
+- Зависимости описываются в `pom.xml` с точными версиями (без диапазонов и `LATEST`), версии плагинов закреплены в `pluginManagement`.
+{%- endif %}
+- Стиль: palantir-java-format через Spotless (отступ 4, длина строки 120). Компиляция с `-Xlint:all -Werror`: любое предупреждение компилятора - ошибка.
+{%- if size == 'large' %}
+- Error Prone проверяет код при каждой компиляции.
+{%- endif %}
 {%- endif %}
 {%- if 'sql' in languages %}
 
