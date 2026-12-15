@@ -1,0 +1,59 @@
+// Java build: https://docs.gradle.org/current/userguide/building_java_projects.html
+// Plugin and dependency versions are pinned here, Renovate can update them.
+
+plugins {
+    java
+    jacoco
+    id("com.diffplug.spotless") version "8.12.0"
+{%- if size == 'large' %}
+    id("net.ltgt.errorprone") version "5.2.0"
+{%- endif %}
+}
+
+group = "{{ java_group }}"
+version = "0.0.1"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of({{ java_version }})
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+// gradle.lockfile pins every resolved version: Trivy reads it, the build fails when it is stale.
+// After changing dependencies: ./gradlew dependencies --write-locks (or `just setup`)
+dependencyLocking {
+    lockAllConfigurations()
+}
+
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+{%- if size == 'large' %}
+    errorprone("com.google.errorprone:error_prone_core:2.54.0")
+{%- endif %}
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    // Every compiler warning is an error
+    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+}
+
+tasks.test {
+    useJUnitPlatform()
+    finalizedBy(tasks.jacocoTestReport)
+}
+
+// palantir-java-format: Google Java Style with a 4-space indent and 120 columns (as .editorconfig and ruff)
+spotless {
+    java {
+        palantirJavaFormat("2.103.0")
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}

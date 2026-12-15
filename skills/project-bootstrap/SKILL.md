@@ -1,6 +1,6 @@
 ---
 name: project-bootstrap
-description: Разворачивает новый проект по практикам develop-bootstrap (Copier-шаблон, venv, pre-commit с линтерами, gitleaks, Trivy, AGENTS.md, для больших проектов openspec и ast-index), подтягивает в проект изменения шаблона или проверяет отклонения от него. Используй, когда пользователь вызывает /project-bootstrap или просит создать, развернуть, обновить или проверить проект по своим практикам.
+description: Разворачивает новый проект по практикам develop-bootstrap (Copier-шаблон для Python, TypeScript, SQL и Java на Gradle или Maven, venv, pre-commit с линтерами, gitleaks, Trivy, AGENTS.md, для больших проектов openspec и ast-index), подтягивает в проект изменения шаблона или проверяет отклонения от него. Используй, когда пользователь вызывает /project-bootstrap или просит создать, развернуть, обновить или проверить проект по своим практикам.
 ---
 
 # project-bootstrap
@@ -28,7 +28,7 @@ description: Разворачивает новый проект по практ�
 ## Шаг 1. Проверь машину
 
 Нужны всегда: `git`, `uv`, `copier`, `just`, `gitleaks`, `trivy`, `oco`.
-Для TypeScript: `node`, `pnpm`. Для профиля large: `openspec`, `ast-index`.
+Для TypeScript: `node`, `pnpm`. Для Java: JDK версии `java_version` (проверяй `javac -version`: на macOS `/usr/bin/javac` есть и без JDK). JDK скрипт настройки машины ставит только с флагом `--java`: если JDK нет, предлагай запуск с этим флагом. Gradle и Maven ставить не нужно: в проект кладется wrapper. Для профиля large: `openspec`, `ast-index`.
 
 Если чего-то не хватает, назови недостающее и предложи запустить скрипт настройки машины. Запускай его только с согласия пользователя. Без `git`, `uv`, `copier`, `just` дальше не продолжай. Без `gitleaks` и `trivy` можно продолжить, но сообщи, что соответствующие проверки не работают. Без `oco` тоже можно продолжить: шаблон его не использует, но сообщи, что генерация сообщений коммитов через opencommit недоступна.
 
@@ -41,11 +41,14 @@ description: Разворачивает новый проект по практ�
 | `project_name` (kebab-case) | имя папки |
 | `project_description` | из запроса пользователя |
 | `author_name`, `author_email` | `git config user.name`, `git config user.email` |
-| `languages`: python, typescript, sql | по запросу пользователя |
+| `languages`: python, typescript, sql, java | по запросу пользователя |
 | `size`: small, large | small |
 | `package_manager`: uv, pip (pip - для контура заказчика без uv) | uv |
 | `python_version` (3.12+) | 3.12 |
 | `node_version` (если TypeScript) | 26 |
+| `java_version` (если Java): 21, 25 | 25 |
+| `java_build_tool` (если Java): gradle, maven | gradle |
+| `java_group` (если Java): groupId и базовый пакет | com.example |
 | `sql_dialect` (если SQL) | postgres |
 | `tests` (если Python) | да |
 | `docker` | нет |
@@ -74,14 +77,14 @@ copier copy --defaults \
 ## Шаг 4. Разверни окружение
 
 1. Если папка не git-репозиторий: `git init -b main`.
-2. `just setup`: зависимости, git-хуки, `requirements*.txt`.
+2. `just setup`: зависимости, git-хуки, `requirements*.txt`, для Java на Gradle - `gradle.lockfile`. Первый запуск wrapper-а скачивает Gradle или Maven, нужна сеть.
 3. Только для large:
    - `openspec init --tools agents --scope global --no-animation .`: skills OpenSpec ставятся в `~/.agents/skills`, а не в проект. Если флаги не подходят, сверься с `openspec init --help`.
    - `ast-index rebuild`.
 
 ## Шаг 5. Проверь
 
-1. `git add -A`
+1. `git add -A`. На Windows для Java после этого: `git update-index --chmod=+x gradlew` (или `mvnw`), иначе скрипт wrapper-а не запустится в CI на Linux.
 2. `just lint`: на свежем проекте должен пройти полностью.
 3. `just test` и `just typecheck`, если такие команды есть (`just --list`).
 4. `just scan`: нужен доступ к базе уязвимостей. Без сети упадет, это не ошибка шаблона, просто сообщи.

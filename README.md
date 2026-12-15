@@ -8,8 +8,8 @@
 
 | Слой | Что | Где |
 |---|---|---|
-| Машина | uv, just, node, pnpm, copier, gitleaks, trivy, ast-index, opencommit, openspec | `scripts/install.sh`, `scripts/versions.env` |
-| Проект | venv, pre-commit, ruff, sqlfluff, yamllint, Biome, Trivy, CI, `AGENTS.md` | `copier.yml`, `templates/project/` |
+| Машина | uv, just, node, pnpm, JDK (по флагу `--java`), copier, gitleaks, trivy, ast-index, opencommit, openspec | `scripts/install.sh`, `scripts/versions.env` |
+| Проект | venv, pre-commit, ruff, sqlfluff, yamllint, Biome, Gradle или Maven + Spotless, Trivy, CI, `AGENTS.md` | `copier.yml`, `templates/project/` |
 | Агент | собрать ответы, сгенерировать, развернуть, проверить, отчитаться | `skills/project-bootstrap/SKILL.md` |
 
 Шаблон - источник правды. Агент только оркестрирует и не пишет конфиги сам, поэтому все проекты получаются одинаковыми.
@@ -22,6 +22,12 @@ git clone https://github.com/sergeiboikov/develop-bootstrap.git ~/GitHub/sergeib
 
 ```bash
 cd ~/GitHub/sergeiboikov/develop-bootstrap && scripts/install.sh
+```
+
+Для Java-проектов добавьте флаг `--java`: скрипт поставит еще и JDK (Temurin). Gradle и Maven ставить не нужно, они приходят в проект как wrapper.
+
+```bash
+cd ~/GitHub/sergeiboikov/develop-bootstrap && scripts/install.sh --java
 ```
 
 ## Использование
@@ -62,6 +68,8 @@ cd my-project && git init -b main && just setup
    ```
 
 Версии инструментов из релизов GitHub (trivy, gitleaks, ast-index) и их контрольные суммы закреплены в `scripts/versions.env`. Версии для CI продублированы в `copier.yml`, совпадение проверяет тест. При обновлении версии контрольные суммы берутся из файла checksums релиза и вписываются вручную.
+
+Gradle и Maven закреплены в шаблоне: версия и SHA256 дистрибутива в `gradle-wrapper.properties` и `maven-wrapper.properties` (контрольные суммы Gradle: https://gradle.org/release-checksums/, у Maven - файл `.sha512` рядом с архивом в Maven Central, SHA256 посчитать от скачанного архива). Версии плагинов и зависимостей Java - в `build.gradle.kts.jinja` и `pom.xml.jinja`.
 
 opencommit ставится из архива закрепленного коммита форка (`OPENCOMMIT_COMMIT`, `OPENCOMMIT_SHA256`): npm 12 не ставит пакеты из git. Чтобы обновить, возьмите новый коммит и посчитайте его контрольную сумму:
 

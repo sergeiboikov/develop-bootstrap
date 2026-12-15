@@ -1,6 +1,8 @@
 {%- set py = 'python' in languages -%}
 {%- set ts = 'typescript' in languages -%}
 {%- set uv = package_manager == 'uv' -%}
+{%- set java = 'java' in languages -%}
+{%- set gradle = java_build == 'gradle' -%}
 # Actions are pinned to full commit SHAs, not tags: a tag can be moved to malicious code
 # (trivy-action, March 2026). Renovate updates the SHAs together with the version comments.
 name: ci
@@ -41,6 +43,21 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 {%- endif %}
+{%- if java %}
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+{%- if not gradle %}
+          cache: maven
+{%- endif %}
+{%- endif %}
+{%- if java and gradle %}
+
+      # Caches Gradle and validates gradle-wrapper.jar against the official checksums
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
+{%- endif %}
 
       - name: Install gitleaks and trivy
         run: |
@@ -79,6 +96,11 @@ jobs:
 
       - name: vitest
         run: pnpm test
+{%- endif %}
+{%- if java %}
+
+      - name: {{ 'gradle' if gradle else 'maven' }} test
+        run: {{ './gradlew test' if gradle else './mvnw --batch-mode test' }}
 {%- endif %}
 
       - name: trivy fs
