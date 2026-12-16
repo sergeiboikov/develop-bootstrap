@@ -1,5 +1,10 @@
 // Java build: https://docs.gradle.org/current/userguide/building_java_projects.html
 // Plugin and dependency versions are pinned here, Renovate can update them.
+{%- if size == 'large' %}
+
+import net.ltgt.gradle.errorprone.CheckSeverity
+import net.ltgt.gradle.errorprone.errorprone
+{%- endif %}
 
 plugins {
     java
@@ -7,6 +12,7 @@ plugins {
     id("com.diffplug.spotless") version "8.12.0"
 {%- if size == 'large' %}
     id("net.ltgt.errorprone") version "5.2.0"
+    id("com.github.spotbugs") version "6.5.15"
 {%- endif %}
 }
 
@@ -30,11 +36,18 @@ dependencyLocking {
 }
 
 dependencies {
+{%- if size == 'large' %}
+    // @NullMarked, @Nullable: the null contract NullAway checks
+    implementation("org.jspecify:jspecify:1.0.1")
+{%- endif %}
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 {%- if size == 'large' %}
     errorprone("com.google.errorprone:error_prone_core:2.54.0")
+    errorprone("com.uber.nullaway:nullaway:0.14.4")
+    testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
+    spotbugsPlugins("com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0")
 {%- endif %}
 }
 
@@ -42,12 +55,40 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     // Every compiler warning is an error
     options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+{%- if size == 'large' %}
+{%- if java_version == '21' %}
+    // JDK 21 drops type-use annotations (JSpecify) of compiled classes without this flag
+    options.compilerArgs.add("-XDaddTypeAnnotationsToSymbol=true")
+{%- endif %}
+    // NullAway: null safety at compile time for code under @NullMarked (package-info.java)
+    options.errorprone {
+        check("NullAway", CheckSeverity.ERROR)
+        option("NullAway:OnlyNullMarked", "true")
+    }
+{%- endif %}
 }
 
 tasks.test {
     useJUnitPlatform()
     finalizedBy(tasks.jacocoTestReport)
 }
+{%- if size == 'large' %}
+
+// SAST: SpotBugs + Find Security Bugs, only the SECURITY category (spotbugs-include.xml), part of `check`
+// Report: build/reports/spotbugs/main.html
+spotbugs {
+    toolVersion = "4.10.5"
+    effort = com.github.spotbugs.snom.Effort.MAX
+    includeFilter.set(file("spotbugs-include.xml"))
+}
+
+tasks.named<com.github.spotbugs.snom.SpotBugsTask>("spotbugsMain") {
+    reports.create("html") { required = true }
+}
+
+// Test code is not shipped
+tasks.named("spotbugsTest") { enabled = false }
+{%- endif %}
 
 // palantir-java-format: Google Java Style with a 4-space indent and 120 columns (as .editorconfig and ruff)
 spotless {

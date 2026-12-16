@@ -110,11 +110,19 @@ _java-format:
 
 _java-compile:
     {{ jw }} {{ jq }} {{ 'compileJava compileTestJava' if gradle else 'test-compile' }}
+{%- if size == 'large' %}
+
+_java-sast:
+    {{ jw }} {{ jq }} {{ 'spotbugsMain' if gradle else 'compile spotbugs:check' }}
+{%- endif %}
 {%- endif %}
 
-# Scan dependencies and configs for vulnerabilities (settings in trivy.yaml)
+# Scan dependencies and configs for vulnerabilities (settings in trivy.yaml){% if java and size == 'large' %}, Java code with SpotBugs + Find Security Bugs{% endif %}
 scan:
     trivy fs .
+{%- if java and size == 'large' %}
+    {{ jw }} {{ jq }} {{ 'spotbugsMain' if gradle else 'compile spotbugs:check' }}
+{%- endif %}
 {%- if docker %}
 
 # Build the Docker image and scan it

@@ -185,12 +185,23 @@ repos:
         pass_filenames: false
         require_serial: true
       - id: java-compile
-        name: javac -Xlint:all -Werror{% if size == 'large' %} + Error Prone{% endif %}
+        name: javac -Xlint:all -Werror{% if size == 'large' %} + Error Prone + NullAway{% endif %}
         entry: {{ run }}just _java-compile
         language: system
         files: ^(.*\.java|{{ 'build\.gradle\.kts|settings\.gradle\.kts|gradle\.lockfile' if java_build == 'gradle' else 'pom\.xml' }})$
         pass_filenames: false
         require_serial: true
+{%- if size == 'large' %}
+      # SAST on push, not on every commit: it analyzes the compiled classes and is slower
+      - id: java-sast
+        name: spotbugs + find-sec-bugs
+        entry: {{ run }}just _java-sast
+        language: system
+        files: ^(.*\.java|spotbugs-include\.xml|{{ 'build\.gradle\.kts|settings\.gradle\.kts|gradle\.lockfile' if java_build == 'gradle' else 'pom\.xml' }})$
+        pass_filenames: false
+        require_serial: true
+        stages: [pre-push]
+{%- endif %}
 {%- endif %}
 {%- if 'sql' in languages %}
 

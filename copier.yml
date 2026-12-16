@@ -57,6 +57,7 @@ size:
   help: Project profile
   choices:
     "small: base practices only": small
+    "medium: + openspec": medium
     "large: + openspec, ast-index, type checking, CI": large
   default: small
 

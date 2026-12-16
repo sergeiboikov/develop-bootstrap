@@ -17,6 +17,7 @@
         <maven.compiler.release>{{ java_version }}</maven.compiler.release>
 {%- if size == 'large' %}
         <error-prone.version>2.54.0</error-prone.version>
+        <nullaway.version>0.14.4</nullaway.version>
 {%- endif %}
     </properties>
 
@@ -33,11 +34,27 @@
     </dependencyManagement>
 
     <dependencies>
+{%- if size == 'large' %}
+        <!-- @NullMarked, @Nullable: the null contract NullAway checks -->
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>1.0.1</version>
+        </dependency>
+{%- endif %}
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
+{%- if size == 'large' %}
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>1.5.1</version>
+            <scope>test</scope>
+        </dependency>
+{%- endif %}
     </dependencies>
 
     <build>
@@ -95,7 +112,8 @@
                         <!-- Error Prone: https://errorprone.info/docs/installation (JVM flags in .mvn/jvm.config) -->
                         <arg>-XDcompilePolicy=simple</arg>
                         <arg>--should-stop=ifError=FLOW</arg>
-                        <arg>-Xplugin:ErrorProne</arg>
+                        <!-- NullAway: null safety at compile time for code under @NullMarked (package-info.java) -->
+                        <arg>-Xplugin:ErrorProne -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true</arg>
 {%- if java_version == '21' %}
                         <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
 {%- endif %}
@@ -107,6 +125,11 @@
                             <groupId>com.google.errorprone</groupId>
                             <artifactId>error_prone_core</artifactId>
                             <version>${error-prone.version}</version>
+                        </path>
+                        <path>
+                            <groupId>com.uber.nullaway</groupId>
+                            <artifactId>nullaway</artifactId>
+                            <version>${nullaway.version}</version>
                         </path>
                     </annotationProcessorPaths>
 {%- endif %}
@@ -131,6 +154,32 @@
                     </execution>
                 </executions>
             </plugin>
+{%- if size == 'large' %}
+            <!-- SAST: SpotBugs + Find Security Bugs, only the SECURITY category (spotbugs-include.xml), runs on verify -->
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>4.10.5.0</version>
+                <configuration>
+                    <effort>Max</effort>
+                    <includeFilterFile>spotbugs-include.xml</includeFilterFile>
+                    <plugins>
+                        <plugin>
+                            <groupId>com.h3xstream.findsecbugs</groupId>
+                            <artifactId>findsecbugs-plugin</artifactId>
+                            <version>1.14.0</version>
+                        </plugin>
+                    </plugins>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+{%- endif %}
             <!-- palantir-java-format: Google Java Style with a 4-space indent and 120 columns (as .editorconfig and ruff) -->
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>

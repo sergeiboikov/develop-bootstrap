@@ -5,6 +5,7 @@
 Пометки профилей:
 
 - **base** - всегда;
+- **medium** - профиль для средних проектов (и больших: large включает все из medium);
 - **large** - профиль для больших проектов;
 - **optional** - отдельный вопрос шаблона.
 
@@ -62,6 +63,7 @@
 | Trivy в CI | large |
 | `trivy image` для Docker-образов (`just scan-image`, шаг в GitHub Actions) | optional |
 | SBOM (CycloneDX) через Trivy | optional |
+| SAST только открытыми анализаторами, работающими офлайн (без Semgrep: правила его реестра не open source, у `opengrep-rules` Commons Clause): Python - ruff `S` (bandit), TypeScript - группа `security` в recommended-правилах Biome, Java - SpotBugs + Find Security Bugs | base (Java - large) |
 | GitHub Actions подключаются по полному SHA коммита, а не по тегу | base (для GitHub) |
 | Renovate | optional (large) |
 
@@ -83,7 +85,7 @@
 | `requirements.txt` и `requirements-dev.txt` генерируются хуком из `uv.lock` | base |
 | Вариант pip для контура заказчика без uv | optional |
 | src-layout (`src/<package>/`) | base |
-| ruff (`E, W, F, I, UP, B, SIM, RUF, D` google) + ruff format | base |
+| ruff (`E, W, F, I, UP, B, SIM, RUF, D` google, `S` bandit) + ruff format | base |
 | pytest + pytest-cov | optional |
 | mypy (strict) | large |
 
@@ -110,6 +112,9 @@
 | JUnit + JaCoCo | base |
 | Хуки pre-commit вызывают сборку через `just` (`rust-just` в venv): одна команда на macOS, Linux и Windows | base |
 | Error Prone | large |
+| NullAway (плагин Error Prone) в режиме `OnlyNullMarked`: проверяется код под `@NullMarked` (JSpecify), `package-info.java` с аннотацией создается для базового пакета, каждому новому пакету нужен свой | large |
+| SpotBugs + Find Security Bugs, только категория SECURITY (`spotbugs-include.xml`): хук на `pre-push`, `just scan`, в CI через `check`/`verify` | large |
+| ArchUnit: тест `ArchitectureTest` с правилом «нет циклов между подпакетами», сюда же добавляются правила архитектуры проекта | large |
 
 ## SQL
 
@@ -130,7 +135,7 @@
 | Практика | Профиль |
 |---|---|
 | `AGENTS.md` | base |
-| openspec | large |
+| openspec | medium |
 | ast-index | large |
 
 ## Вопросы шаблона
@@ -138,7 +143,7 @@
 | Вопрос | Значения |
 |---|---|
 | `languages` | python, typescript, sql, java (несколько) |
-| `size` | small, large |
+| `size` | small, medium, large |
 | `package_manager` | uv, pip |
 | `python_version` | 3.12, 3.13, 3.14 |
 | `node_version` | 26 |

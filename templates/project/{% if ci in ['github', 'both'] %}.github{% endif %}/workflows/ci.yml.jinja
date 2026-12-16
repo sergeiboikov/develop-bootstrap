@@ -99,8 +99,8 @@ jobs:
 {%- endif %}
 {%- if java %}
 
-      - name: {{ 'gradle' if gradle else 'maven' }} test
-        run: {{ './gradlew test' if gradle else './mvnw --batch-mode test' }}
+      - name: {{ 'gradle check' if gradle else 'maven verify' }} (tests{% if size == 'large' %}, SpotBugs{% endif %})
+        run: {{ './gradlew check' if gradle else './mvnw --batch-mode verify' }}
 {%- endif %}
 
       - name: trivy fs

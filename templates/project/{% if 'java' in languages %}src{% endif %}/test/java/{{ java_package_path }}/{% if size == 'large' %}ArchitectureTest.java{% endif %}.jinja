@@ -1,0 +1,23 @@
+package {{ java_package }};
+
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+
+/**
+ * Architecture rules, checked by {@code test}: https://www.archunit.org/userguide/html/000_Index.html.
+ *
+ * <p>Add the project's own rules here (layers, allowed dependencies, naming).
+ */
+@AnalyzeClasses(packages = "{{ java_package }}", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureTest {
+    /** Subpackages do not depend on each other in a cycle. A new project has none yet, so an empty check passes. */
+    @ArchTest
+    static final ArchRule NO_PACKAGE_CYCLES = slices().matching("{{ java_package }}.(*)..")
+            .should()
+            .beFreeOfCycles()
+            .allowEmptyShould(true);
+}

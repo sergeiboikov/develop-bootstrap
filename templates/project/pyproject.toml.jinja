@@ -94,6 +94,7 @@ select = [
     "SIM",  # flake8-simplify
     "RUF",  # ruff-specific rules
     "D",    # pydocstyle (google convention, see below)
+    "S",    # flake8-bandit: security (SAST)
 ]
 # The google convention already disables D203, D204, D213, D215, D400, D401, D404, D406-D409, D413
 ignore = [
@@ -109,7 +110,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]  # re-exports
-"tests/**" = ["D"]
+"tests/**" = ["D", "S101"]  # S101: assert is how pytest checks
 
 
 [tool.ruff.lint.pydocstyle]

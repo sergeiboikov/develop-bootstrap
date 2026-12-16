@@ -46,7 +46,7 @@
 {%- else %}
 - Зависимости описываются в `pyproject.toml`, ставятся через pip в `.venv`. Перед коммитом активируй venv: хуки берут инструменты из PATH.
 {%- endif %}
-- Стиль: ruff (длина строки 120, docstrings в стиле google).
+- Стиль: ruff (длина строки 120, docstrings в стиле google), включая правила безопасности `S` (bandit).
 {%- if size == 'large' %}
 - Типы: mypy в strict-режиме, новый код полностью аннотирован.
 {%- endif %}
@@ -72,6 +72,9 @@
 - Стиль: palantir-java-format через Spotless (отступ 4, длина строки 120). Компиляция с `-Xlint:all -Werror`: любое предупреждение компилятора - ошибка.
 {%- if size == 'large' %}
 - Error Prone проверяет код при каждой компиляции.
+- Null safety: NullAway проверяет код под `@NullMarked` (JSpecify). Типы не-null по умолчанию, `null` допустим только там, где стоит `@Nullable`. Каждому новому пакету нужен `package-info.java` с `@NullMarked`, как в `src/main/java/{{ java_package_path }}/package-info.java`, иначе пакет не проверяется.
+- SAST: SpotBugs + Find Security Bugs (только находки безопасности, `spotbugs-include.xml`) на `pre-push` и в `just scan`. Ложное срабатывание подавляй точечно с обоснованием, а не отключением категории.
+- Правила архитектуры - тесты ArchUnit в `ArchitectureTest`: сейчас запрещены циклы между подпакетами. Не ослабляй правила, чтобы пройти проверку; новые правила слоев и зависимостей добавляй туда же.
 {%- endif %}
 {%- endif %}
 {%- if 'sql' in languages %}
@@ -82,10 +85,15 @@
 - Ключевые слова, функции, типы и литералы в UPPERCASE, идентификаторы в snake_case.
 - Явные алиасы через `AS`, `INNER JOIN` вместо `JOIN`, `<>` вместо `!=`, запросы заканчиваются `;`.
 {%- endif %}
+{%- if size in ['medium', 'large'] %}
+
+## Спецификации
+
+- Изменения начинаются со спецификации в OpenSpec (`openspec/`): сначала предложение изменения, потом код.
+{%- endif %}
 {%- if size == 'large' %}
 
 ## Большой проект
 
-- Изменения начинаются со спецификации в OpenSpec (`openspec/`): сначала предложение изменения, потом код.
 - Для поиска по коду используй ast-index (`ast-index search <query>`, `ast-index usages <symbol>`). Индекс обновляется командой `ast-index update`.
 {%- endif %}

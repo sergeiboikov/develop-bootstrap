@@ -62,6 +62,7 @@ SCENARIOS=(
     "py-small|languages=[python]"
     "py-pip|languages=[python] package_manager=pip"
     "ts-sql|languages=[typescript,sql] sql_dialect=postgres"
+    "py-medium|languages=[python] size=medium"
     "java-gradle|languages=[java] java_build_tool=gradle"
     "java-maven-pip|languages=[java,sql] java_build_tool=maven package_manager=pip java_version=21"
     "java-maven-large|languages=[python,java] java_build_tool=maven size=large ci=both java_group=org.acme.tools"
